@@ -18,11 +18,12 @@ export function normalizeCode(text) {
 }
 
 let turnCache = null;
+const TURN_URL = turnCredentialsUrl.startsWith('https://') ? turnCredentialsUrl : ''; // ignore the placeholder
 async function fetchTurnServers() {
-  if (!turnCredentialsUrl) return [];
+  if (!TURN_URL) return [];
   if (turnCache && turnCache.expires > Date.now()) return turnCache.servers;
   try {
-    const res = await fetch(turnCredentialsUrl);
+    const res = await fetch(TURN_URL);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const servers = await res.json();
     turnCache = { servers, expires: Date.now() + 10 * 60 * 1000 };
@@ -40,7 +41,7 @@ async function peerOptions() {
 }
 
 export function hasTurn() {
-  return Boolean(turnCredentialsUrl || (turnServer && turnServer.urls));
+  return Boolean(TURN_URL || (turnServer && turnServer.urls));
 }
 
 function friendlyError(err) {

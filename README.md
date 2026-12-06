@@ -46,11 +46,16 @@ under it automatically as a sub-path.
    git remote add origin https://github.com/AllanNozomu/tictactoe-webrtc.git
    git push -u origin main
    ```
-3. In the repository go to **Settings > Pages**. Under **Build and deployment**,
-   pick **Deploy from a branch**, branch `main`, folder `/ (root)`, and save.
-4. After a minute the game is live at **https://allannozomu.com.br/tictactoe-webrtc/**
-   (the repository name becomes the path). Join links look like
-   `https://allannozomu.com.br/tictactoe-webrtc/#join=ABC123`.
+3. Add the TURN relay secret (see "STUN and TURN" below): **Settings > Secrets
+   and variables > Actions > New repository secret**, name
+   `TURN_CREDENTIALS_URL`, value your Metered credentials URL.
+4. In **Settings > Pages**, under **Build and deployment**, set **Source** to
+   **GitHub Actions**. The workflow in `.github/workflows/pages.yml` runs the
+   tests, writes the secret into `js/config.js` and publishes the site on
+   every push to `main` (re-run it from the **Actions** tab after changing the
+   secret).
+5. The game is live at **https://allannozomu.com.br/tictactoe-webrtc/**.
+   Join links look like `https://allannozomu.com.br/tictactoe-webrtc/#join=ABC123`.
 
 Do **not** add a `CNAME` file to this repository: the custom domain is set on
 your `AllanNozomu.github.io` site, and project repositories inherit it. If you
@@ -81,14 +86,17 @@ PeerJS's old built-in relay no longer works, so add your own free one in
 - **Option A: Metered Open Relay** (free, 20 GB a month, far more than tic tac
   toe will ever use). Sign up at https://www.metered.ca/tools/openrelay/,
   copy your app's credentials URL
-  (`https://YOURAPP.metered.live/api/v1/turn/credentials?apiKey=...`) and put it
-  in `turnCredentialsUrl`.
+  (`https://YOURAPP.metered.live/api/v1/turn/credentials?apiKey=...`) and save
+  it as the `TURN_CREDENTIALS_URL` repository secret, so it never sits in git.
 - **Option B: fixed credentials**, such as ExpressTURN's free plan
   (https://www.expressturn.com) or your own coturn server. Fill in
   `turnServer.urls`, `username` and `credential`.
 
-These values end up in the public page. That is normal for a free hobby
-account; the worst case is someone else using your quota.
+Keeping the key in a secret keeps it out of the source code, but the browser
+still needs it, so anyone can find it in the published page. That is how
+every browser-only TURN setup works. Limit the damage in the Metered
+dashboard: set a monthly usage cap (and allowed domains, if offered), and
+rotate the key if it is ever abused.
 
 **The public PeerJS server** (0.peerjs.com) is free and has no uptime
 guarantee. If it is ever down or slow, run your own

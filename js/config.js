@@ -21,10 +21,12 @@ export const iceServers = [
 // Without it you see "ICE failed" / "Negotiation ... failed". Pick ONE option.
 //
 // Option A: Metered Open Relay (free, 20 GB/month: millions of games).
-// Sign up at https://www.metered.ca/tools/openrelay/ and paste the
-// "credentials URL" from your dashboard here. It looks like:
+// Keep the real URL out of git: store it as the repository secret
+// TURN_CREDENTIALS_URL and the deploy workflow (.github/workflows/pages.yml)
+// writes it in place of the placeholder below. For local testing you can
+// paste it here, but do not commit it. It looks like:
 //   'https://YOURAPP.metered.live/api/v1/turn/credentials?apiKey=YOUR_KEY'
-export const turnCredentialsUrl = '';
+export const turnCredentialsUrl = '__TURN_CREDENTIALS_URL__';
 
 // Option B: a TURN server with fixed credentials (for example ExpressTURN's
 // free plan, or your own coturn). Fill these in to use it:

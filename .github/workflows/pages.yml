@@ -1,0 +1,50 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Insert TURN credentials URL from the repository secret
+        env:
+          TURN_CREDENTIALS_URL: ${{ secrets.TURN_CREDENTIALS_URL }}
+        run: |
+          if [ -z "$TURN_CREDENTIALS_URL" ]; then
+            echo "::warning::Secret TURN_CREDENTIALS_URL is not set; deploying without a TURN relay."
+          else
+            python3 - <<'PY'
+          import os
+          p = 'js/config.js'
+          s = open(p).read()
+          s = s.replace('__TURN_CREDENTIALS_URL__', os.environ['TURN_CREDENTIALS_URL'].strip())
+          open(p, 'w').write(s)
+          PY
+          fi
+
+      - name: Run rule tests
+        run: node --test test/*.test.mjs
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
