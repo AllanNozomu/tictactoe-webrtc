@@ -19,7 +19,7 @@ player **joins** by typing the code or opening the link.
 | `js/app.js` | Screens, board, score, messages between players |
 | `js/game.js` | Game rules (winner, draw, whose turn), no DOM |
 | `js/peer.js` | Hosting and joining with PeerJS |
-| `js/config.js` | Optional: your own PeerJS server or TURN relay |
+| `js/config.js` | TURN relay settings, and optionally your own PeerJS server |
 | `test/game.test.mjs` | Unit tests for the rules (`npm test`) |
 
 ## Run it locally
@@ -69,13 +69,26 @@ The `.nojekyll` file tells GitHub Pages to serve the files as they are.
 3. Once the data channel opens, both browsers leave the PeerJS server. The code
    is freed, so a third person who tries it gets "No game found".
 
-**STUN and TURN.** STUN (Google's, built into PeerJS) lets most home and mobile
-networks connect directly. Some strict networks (corporate or school Wi-Fi,
-some mobile carriers) block direct connections and need a **TURN relay**, which
-passes the traffic through a server. PeerJS includes a free public TURN relay
-by default, with no guarantee of uptime or speed. If players often see "Could
-not connect to the other player", put your own TURN server in `js/config.js`
-(for example a free tier from Metered or Cloudflare Calls, or your own coturn).
+**STUN and TURN (set this up).** STUN (Google's and Cloudflare's, already
+configured) lets two players on ordinary home networks connect directly. When
+one player is on **mobile data** or a strict Wi-Fi network (office, school),
+a direct connection is often impossible and the browser shows
+`ICE failed` / `Negotiation of connection ... failed`. Those players need a
+**TURN relay**, which passes the (tiny) game traffic through a server.
+PeerJS's old built-in relay no longer works, so add your own free one in
+`js/config.js`:
+
+- **Option A: Metered Open Relay** (free, 20 GB a month, far more than tic tac
+  toe will ever use). Sign up at https://www.metered.ca/tools/openrelay/,
+  copy your app's credentials URL
+  (`https://YOURAPP.metered.live/api/v1/turn/credentials?apiKey=...`) and put it
+  in `turnCredentialsUrl`.
+- **Option B: fixed credentials**, such as ExpressTURN's free plan
+  (https://www.expressturn.com) or your own coturn server. Fill in
+  `turnServer.urls`, `username` and `credential`.
+
+These values end up in the public page. That is normal for a free hobby
+account; the worst case is someone else using your quota.
 
 **The public PeerJS server** (0.peerjs.com) is free and has no uptime
 guarantee. If it is ever down or slow, run your own

@@ -11,10 +11,27 @@ export const ID_PREFIX = 'allannozomu-tictactoe-';
 //   { host: 'peer.example.com', port: 443, path: '/', secure: true }
 export const peerServer = null;
 
-// ICE servers WebRTC uses to find a path between the players.
-// null = PeerJS defaults: Google STUN plus PeerJS's free public TURN relay,
-// which helps players behind strict networks (corporate Wi-Fi, some mobile carriers).
-// To use your own, for example:
-//   [{ urls: 'stun:stun.l.google.com:19302' },
-//    { urls: 'turn:turn.example.com:3478', username: 'user', credential: 'pass' }]
-export const iceServers = null;
+// STUN servers let most players connect directly. They are free and need no setup.
+export const iceServers = [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
+];
+
+// TURN relay: needed when a direct connection is impossible, which is common
+// when one player is on mobile data (carrier NAT) or a strict Wi-Fi network.
+// Without it you see "ICE failed" / "Negotiation ... failed". Pick ONE option.
+//
+// Option A: Metered Open Relay (free, 20 GB/month: millions of games).
+// Sign up at https://www.metered.ca/tools/openrelay/ and paste the
+// "credentials URL" from your dashboard here. It looks like:
+//   'https://YOURAPP.metered.live/api/v1/turn/credentials?apiKey=YOUR_KEY'
+export const turnCredentialsUrl = '';
+
+// Option B: a TURN server with fixed credentials (for example ExpressTURN's
+// free plan, or your own coturn). Fill these in to use it:
+export const turnServer = {
+  urls: '',        // e.g. 'turn:relay1.expressturn.com:3478'
+  username: '',
+  credential: '',
+};
+// Note: these values end up in the public page. That is normal for a free
+// hobby TURN account; the worst case is someone else using your quota.

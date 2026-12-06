@@ -1,7 +1,7 @@
 // Connection between host and guest, using PeerJS (WebRTC data channel).
 // The PeerJS server only introduces the two browsers; moves then travel
 // directly between them (or through a TURN relay when a network requires it).
-import { ID_PREFIX, peerServer, iceServers } from './config.js';
+import { ID_PREFIX, peerServer, iceServers, turnCredentialsUrl, turnServer } from './config.js';
 
 const Peer = window.Peer; // loaded by the <script> tag in index.html
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I look-alikes
@@ -17,10 +17,30 @@ export function normalizeCode(text) {
   return String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LENGTH);
 }
 
-function peerOptions() {
-  const options = { ...(peerServer || {}) };
-  if (iceServers) options.config = { iceServers };
-  return options;
+let turnCache = null;
+async function fetchTurnServers() {
+  if (!turnCredentialsUrl) return [];
+  if (turnCache && turnCache.expires > Date.now()) return turnCache.servers;
+  try {
+    const res = await fetch(turnCredentialsUrl);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const servers = await res.json();
+    turnCache = { servers, expires: Date.now() + 10 * 60 * 1000 };
+    return servers;
+  } catch (err) {
+    console.warn('Could not get TURN credentials; continuing without a relay.', err);
+    return [];
+  }
+}
+
+async function peerOptions() {
+  const servers = [...iceServers, ...(await fetchTurnServers())];
+  if (turnServer && turnServer.urls) servers.push(turnServer);
+  return { ...(peerServer || {}), config: { iceServers: servers } };
+}
+
+export function hasTurn() {
+  return Boolean(turnCredentialsUrl || (turnServer && turnServer.urls));
 }
 
 function friendlyError(err) {
@@ -30,7 +50,12 @@ function friendlyError(err) {
     case 'server-error':
     case 'socket-error':
     case 'socket-closed': return new Error('Could not reach the game server. Check your internet connection and try again.');
-    case 'webrtc': return new Error('The connection to the other player failed. Try again, or try another network.');
+    case 'webrtc':
+    case 'negotiation-failed':
+      return new Error(hasTurn()
+        ? 'The connection to the other player failed. Try again, or try another network.'
+        : 'Could not connect directly to the other player (common on mobile data or strict Wi-Fi). ' +
+          'The site owner needs to add a TURN relay in js/config.js.');
     default: return err instanceof Error ? err : new Error(String(err));
   }
 }
@@ -74,7 +99,10 @@ function whenOpen(dc) {
   return new Promise((resolve, reject) => {
     if (dc.open) return resolve();
     const timer = setTimeout(() => reject(new Error(
-      'Could not connect to the other player. One of the networks may block the connection; try again or try another network.')),
+      hasTurn()
+        ? 'Could not connect to the other player. Try again, or try another network.'
+        : 'Could not connect directly to the other player (common on mobile data or strict Wi-Fi). ' +
+          'The site owner needs to add a TURN relay in js/config.js.')),
       CONNECT_TIMEOUT_MS);
     dc.on('open', () => { clearTimeout(timer); resolve(); });
     dc.on('error', (err) => { clearTimeout(timer); reject(friendlyError(err)); });
@@ -82,9 +110,10 @@ function whenOpen(dc) {
 }
 
 // Register a peer with the given code; rejects with type 'unavailable-id' if taken.
-function openPeer(id) {
+async function openPeer(id) {
+  const options = await peerOptions();
   return new Promise((resolve, reject) => {
-    const peer = id ? new Peer(id, peerOptions()) : new Peer(peerOptions());
+    const peer = id ? new Peer(id, options) : new Peer(options);
     const onError = (err) => { peer.destroy(); reject(err); };
     peer.once('error', onError);
     peer.once('open', () => { peer.off('error', onError); resolve(peer); });
