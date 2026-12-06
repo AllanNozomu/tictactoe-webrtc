@@ -1,0 +1,10 @@
+{
+  "name": "tictactoe-online",
+  "private": true,
+  "type": "module",
+  "description": "Two-player online tic tac toe over WebRTC (PeerJS). No build step.",
+  "scripts": {
+    "start": "npx --yes serve -l 5173 .",
+    "test": "node --test test/*.test.mjs"
+  }
+}
