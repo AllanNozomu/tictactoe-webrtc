@@ -34,23 +34,23 @@ Open http://localhost:5173 in two browser windows (or two devices on the same
 network), host in one and join from the other. `npm test` runs the rule tests
 (Node 18 or newer).
 
-## Deploy to GitHub Pages (allannozomu.com.br/tictactoe/)
+## Deploy to GitHub Pages (allannozomu.com.br/tictactoe-webrtc/)
 
 Your domain already points at GitHub Pages, so a new repository is published
 under it automatically as a sub-path.
 
-1. Create a new repository on GitHub, for example `AllanNozomu/tictactoe`
+1. Create a new repository on GitHub, for example `AllanNozomu/tictactoe-webrtc`
    (public, or private on a paid plan).
 2. Push this folder to it:
    ```bash
-   git remote add origin https://github.com/AllanNozomu/tictactoe.git
+   git remote add origin https://github.com/AllanNozomu/tictactoe-webrtc.git
    git push -u origin main
    ```
 3. In the repository go to **Settings > Pages**. Under **Build and deployment**,
    pick **Deploy from a branch**, branch `main`, folder `/ (root)`, and save.
-4. After a minute the game is live at **https://allannozomu.com.br/tictactoe/**
+4. After a minute the game is live at **https://allannozomu.com.br/tictactoe-webrtc/**
    (the repository name becomes the path). Join links look like
-   `https://allannozomu.com.br/tictactoe/#join=ABC123`.
+   `https://allannozomu.com.br/tictactoe-webrtc/#join=ABC123`.
 
 Do **not** add a `CNAME` file to this repository: the custom domain is set on
 your `AllanNozomu.github.io` site, and project repositories inherit it. If you
