@@ -39,11 +39,12 @@ let pending = null;     // hosting handle while waiting
 let attempt = 0;        // increases when the user cancels, to drop stale results
 let game = null;
 
-function newGame(mySymbol) {
+function newGame(mySymbol, local = false) {
   return {
+    local,  // true: both players share this screen, no connection
     me: mySymbol,
     them: mySymbol === 'X' ? 'O' : 'X',
-    theirName: 'Opponent',
+    theirName: local ? 'Player 2' : 'Opponent',
     round: 1,
     board: emptyBoard(),
     scores: { me: 0, them: 0, draw: 0 },
@@ -68,12 +69,13 @@ function render() {
   const res = result(game.board);
   const turn = turnOf(game.board, game.round);
   const myTurn = !res && turn === game.me;
+  const canPlay = !res && (game.local || myTurn);
 
   cells.forEach((cell, i) => {
     const v = game.board[i];
     cell.textContent = v || '';
     cell.className = `cell ${v || ''}`;
-    const playable = myTurn && !v;
+    const playable = canPlay && !v;
     cell.disabled = !playable;
     if (playable) cell.classList.add('playable');
     if (res && res.line && res.line.includes(i)) cell.classList.add('win');
@@ -81,7 +83,7 @@ function render() {
 
   $('score-me').querySelector('.sym').textContent = game.me;
   $('score-me').querySelector('.sym').className = `sym ${game.me}`;
-  $('score-me').querySelector('.who').textContent = `${myName()} (you)`;
+  $('score-me').querySelector('.who').textContent = game.local ? myName() : `${myName()} (you)`;
   $('score-me').querySelector('b').textContent = game.scores.me;
   $('score-them').querySelector('.sym').textContent = game.them;
   $('score-them').querySelector('.sym').className = `sym ${game.them}`;
@@ -92,7 +94,13 @@ function render() {
   $('score-them').classList.toggle('turn', !res && !myTurn);
 
   let status;
-  if (!res) status = myTurn ? 'Your turn' : `Waiting for ${game.theirName}…`;
+  if (game.local) {
+    const nameOf = (sym) => (sym === game.me ? myName() : game.theirName);
+    if (!res) status = `${nameOf(turn)}'s turn (${turn})`;
+    else if (res.winner === 'draw') status = "It's a draw!";
+    else status = `${nameOf(res.winner)} wins! 🎉`;
+  }
+  else if (!res) status = myTurn ? 'Your turn' : `Waiting for ${game.theirName}…`;
   else if (res.winner === 'draw') status = "It's a draw!";
   else if (res.winner === game.me) status = 'You win! 🎉';
   else status = `${game.theirName} wins`;
@@ -110,6 +118,15 @@ function countResult() {
 }
 
 function onCellClick(i) {
+  if (game && game.local) {
+    // Same rules as online play: whoever's turn it is plays this cell.
+    const symbol = turnOf(game.board, game.round);
+    if (!isLegal(game.board, game.round, symbol, i)) return;
+    game.board = play(game.board, game.round, symbol, i);
+    countResult();
+    render();
+    return;
+  }
   if (!game || !conn || !isLegal(game.board, game.round, game.me, i)) return;
   game.board = play(game.board, game.round, game.me, i);
   conn.send({ t: 'move', round: game.round, i });
@@ -225,6 +242,15 @@ function cancelPending() {
 $('btn-wait-cancel').addEventListener('click', cancelPending);
 $('btn-busy-cancel').addEventListener('click', cancelPending);
 
+// ---------- Local (same screen, no WebRTC) ----------
+$('btn-local').addEventListener('click', () => {
+  if (conn || pending) return;
+  game = newGame('X', true);
+  notice('');
+  show('game');
+  render();
+});
+
 // ---------- Join ----------
 const codeInput = $('join-code');
 codeInput.addEventListener('input', () => { codeInput.value = normalizeCode(codeInput.value); });
@@ -257,9 +283,9 @@ $('join-form').addEventListener('submit', (e) => {
 
 // ---------- In game ----------
 $('btn-again').addEventListener('click', () => {
-  if (!game || !conn) return;
+  if (!game || (!conn && !game.local)) return;
   const round = game.round + 1;
-  conn.send({ t: 'again', round });
+  if (conn) conn.send({ t: 'again', round });
   startRound(round);
 });
 
